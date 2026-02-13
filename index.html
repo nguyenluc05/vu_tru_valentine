@@ -1,0 +1,259 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Vũ Trụ Tình Yêu Của Chúng Mình</title>
+    <style>
+        body { margin: 0; overflow: hidden; background-color: #000; font-family: 'Arial', sans-serif; }
+        canvas { display: block; }
+        
+        /* 1. MÀN HÌNH CHÀO MỪNG (OVERLAY) */
+        #welcome-screen {
+            position: absolute;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: linear-gradient(135deg, #ff9a9e 0%, #fecfef 100%); /* Nền hồng ngọt ngào */
+            z-index: 999; /* Luôn nằm trên cùng */
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            transition: opacity 1.5s ease; /* Hiệu ứng mờ dần trong 1.5s */
+            color: #fff;
+            text-align: center;
+        }
+
+        #welcome-screen h1 {
+            font-size: 40px;
+            color: #ff0055;
+            text-shadow: 2px 2px 5px rgba(255, 255, 255, 0.5);
+            margin-bottom: 10px;
+            padding: 0 20px;
+        }
+
+        #welcome-screen p {
+            font-size: 18px;
+            color: #d81b60;
+            margin-bottom: 40px;
+            padding: 0 20px;
+        }
+
+        /* Nút bấm */
+        #start-btn {
+            padding: 15px 40px;
+            font-size: 20px;
+            font-weight: bold;
+            color: white;
+            background-color: #ff0055;
+            border: none;
+            border-radius: 50px;
+            cursor: pointer;
+            box-shadow: 0 5px 15px rgba(255, 0, 85, 0.4);
+            transition: transform 0.2s, background-color 0.2s;
+        }
+
+        #start-btn:hover {
+            background-color: #ff3377;
+            transform: scale(1.05);
+        }
+
+        /* Ẩn audio đi */
+        #audio-container { display: none; }
+    </style>
+
+    <script type="importmap">
+      {
+        "imports": {
+          "three": "https://unpkg.com/three@0.160.0/build/three.module.js",
+          "three/addons/": "https://unpkg.com/three@0.160.0/examples/jsm/"
+        }
+      }
+    </script>
+</head>
+<body>
+
+    <div id="welcome-screen">
+        <h1>Happy Valentine<br>Vợ Iuu❤️</h1>
+        <button id="start-btn">Nhấn để đến với vũ trụ</button>
+    </div>
+
+    <div id="audio-container"> 
+        <audio id="bgm" src="cochacyeuladay.mp3" loop></audio>
+    </div>
+
+    <script type="module">
+        import * as THREE from 'three';
+        import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+
+        // --- XỬ LÝ NÚT BẤM (MỞ NHẠC + ẨN MÀN HÌNH CHÀO) ---
+        document.getElementById('start-btn').addEventListener('click', function() {
+            // 1. Phát nhạc
+            document.getElementById('bgm').play().catch(e => console.log(e));
+            
+            // 2. Làm mờ dần màn hình chào
+            const welcomeScreen = document.getElementById('welcome-screen');
+            welcomeScreen.style.opacity = '0';
+            
+            // 3. Xóa hẳn màn hình chào sau khi hiệu ứng mờ kết thúc (1.5s)
+            setTimeout(() => {
+                welcomeScreen.style.display = 'none';
+            }, 1500);
+        });
+
+        // 1. KHỞI TẠO KHÔNG GIAN
+        const scene = new THREE.Scene();
+        scene.fog = new THREE.FogExp2(0x000000, 0.0015);
+
+        const camera = new THREE.PerspectiveCamera(75, window.innerWidth / window.innerHeight, 0.1, 2000);
+        // Trả lại góc camera chuẩn tĩnh lặng
+        if (window.innerWidth < 768) {
+            camera.position.set(0, 200, 600);
+        } else {
+            camera.position.set(0, 150, 400); 
+        }
+
+        const renderer = new THREE.WebGLRenderer({ antialias: true });
+        renderer.setPixelRatio(window.devicePixelRatio);
+        renderer.setSize(window.innerWidth, window.innerHeight);
+        document.body.appendChild(renderer.domElement);
+
+        const controls = new OrbitControls(camera, renderer.domElement);
+        controls.enableDamping = true;
+        controls.autoRotate = true;    
+        controls.autoRotateSpeed = 0.5;
+
+        // 2. TRÁI TIM SIÊU TO
+        const x = 0, y = 0;
+        const heartShape = new THREE.Shape();
+        heartShape.moveTo( x + 5, y + 5 );
+        heartShape.bezierCurveTo( x + 5, y + 5, x + 4, y, x, y );
+        heartShape.bezierCurveTo( x - 6, y, x - 6, y + 7,x - 6, y + 7 );
+        heartShape.bezierCurveTo( x - 6, y + 11, x - 3, y + 15.4, x + 5, y + 19 );
+        heartShape.bezierCurveTo( x + 12, y + 15.4, x + 16, y + 11, x + 16, y + 7 );
+        heartShape.bezierCurveTo( x + 16, y + 7, x + 16, y, x + 10, y );
+        heartShape.bezierCurveTo( x + 7, y, x + 5, y + 5, x + 5, y + 5 );
+
+        const extrudeSettings = { depth: 2, bevelEnabled: true, bevelSegments: 2, steps: 2, bevelSize: 1, bevelThickness: 1 };
+        const heartGeo = new THREE.ExtrudeGeometry( heartShape, extrudeSettings );
+        heartGeo.center();
+        
+        const bigHeartMat = new THREE.MeshBasicMaterial({ color: 0xcc0022, transparent: true, opacity: 0.9 });
+        const bigHeart = new THREE.Mesh(heartGeo, bigHeartMat);
+        bigHeart.position.set(0, 120, 0); 
+        bigHeart.scale.set(4, 4, 4); 
+        bigHeart.rotation.x = Math.PI; 
+        scene.add(bigHeart);
+
+        // 3. VÒNG HÀO QUANG ĐỎ Ở GIỮA
+        const redDotCanvas = document.createElement('canvas');
+        redDotCanvas.width = 32; redDotCanvas.height = 32;
+        const redCtx = redDotCanvas.getContext('2d');
+        redCtx.beginPath();
+        redCtx.arc(16, 16, 14, 0, Math.PI * 2);
+        redCtx.fillStyle = '#ffffff'; 
+        redCtx.fill();
+        const redDotTexture = new THREE.CanvasTexture(redDotCanvas);
+
+        const ringGeo = new THREE.BufferGeometry();
+        const ringParticlesCount = 1200; 
+        const ringPosArray = new Float32Array(ringParticlesCount * 3);
+        const ringRadius = 45; 
+
+        for(let i = 0; i < ringParticlesCount; i++) {
+            const theta = Math.random() * Math.PI * 2; 
+            const variance = (Math.random() - 0.5) * 15; 
+            const finalRadius = ringRadius + variance;
+            ringPosArray[i * 3] = finalRadius * Math.cos(theta);
+            ringPosArray[i * 3 + 1] = (Math.random() - 0.5) * 8; 
+            ringPosArray[i * 3 + 2] = finalRadius * Math.sin(theta);
+        }
+        ringGeo.setAttribute('position', new THREE.BufferAttribute(ringPosArray, 3));
+
+        const ringMat = new THREE.PointsMaterial({
+            size: 2.5, color: 0xff0055, map: redDotTexture, transparent: true, opacity: 0.9, blending: THREE.AdditiveBlending, depthWrite: false      
+        });
+        const centerRing = new THREE.Points(ringGeo, ringMat);
+        scene.add(centerRing);
+
+        // 4. ĐĨA THIÊN HÀ CHỨA ẢNH
+        const galaxy = new THREE.Group();
+        scene.add(galaxy);
+
+        const textureLoader = new THREE.TextureLoader();
+        // BẠN ĐIỀN TÊN ẢNH VÀO ĐÂY NHÉ
+        const imageUrls = ['anh1.jpg', 'anh2.jpg', 'anh3.jpg']; 
+        
+        const totalImages = 150; 
+
+        for (let i = 0; i < totalImages; i++) {
+            const mat = new THREE.MeshBasicMaterial({ 
+                color: 0xffffff, 
+                side: THREE.DoubleSide,
+                map: textureLoader.load(imageUrls[i % imageUrls.length])
+            });
+
+            const geo = new THREE.PlaneGeometry(30, 20); 
+            const mesh = new THREE.Mesh(geo, mat);
+
+            const baseRadius = 100 + Math.random() * 300;
+            const radiusJitter = (Math.random() - 0.5) * 30; 
+            const finalRadius = baseRadius + radiusJitter;
+            const theta = Math.random() * Math.PI * 2;
+            const heightRandom = (Math.random() - 0.5) * 60; 
+
+            mesh.position.set(
+                finalRadius * Math.cos(theta),
+                heightRandom,
+                finalRadius * Math.sin(theta)
+            );
+
+            mesh.rotation.y = -theta + Math.PI / 2 + (Math.random() - 0.5) * 0.5; 
+            mesh.rotation.x = (Math.random() - 0.5) * 0.5; 
+            mesh.rotation.z = (Math.random() - 0.5) * 0.2; 
+
+            galaxy.add(mesh);
+        }
+
+        // 5. BỤI SAO TRẮNG
+        const dotCanvas = document.createElement('canvas');
+        dotCanvas.width = 32; dotCanvas.height = 32;
+        const ctx = dotCanvas.getContext('2d');
+        ctx.beginPath();
+        ctx.arc(16, 16, 14, 0, Math.PI * 2);
+        ctx.fillStyle = '#ffffff'; ctx.fill();
+        const dotTexture = new THREE.CanvasTexture(dotCanvas);
+
+        const particlesGeo = new THREE.BufferGeometry();
+        const particlesCount = 8000; 
+        const posArray = new Float32Array(particlesCount * 3);
+        for(let i = 0; i < particlesCount * 3; i++) {
+            posArray[i] = (Math.random() - 0.5) * 1000;
+        }
+        particlesGeo.setAttribute('position', new THREE.BufferAttribute(posArray, 3));
+        const particlesMat = new THREE.PointsMaterial({
+            size: 3.5, color: 0xffffff, map: dotTexture, transparent: true, opacity: 0.8, alphaTest: 0.5        
+        });
+        const particlesMesh = new THREE.Points(particlesGeo, particlesMat);
+        scene.add(particlesMesh);
+
+        // 6. VÒNG LẶP CHUYỂN ĐỘNG
+        function animate() {
+            requestAnimationFrame(animate);
+
+            galaxy.rotation.y -= 0.005; 
+            particlesMesh.rotation.y -= 0.0002; 
+            centerRing.rotation.y -= 0.008; 
+            bigHeart.rotation.y = Math.sin(Date.now() * 0.001) * 0.2; 
+            controls.update(); 
+            renderer.render(scene, camera);
+        }
+        animate();
+
+        window.addEventListener('resize', () => {
+            camera.aspect = window.innerWidth / window.innerHeight;
+            camera.updateProjectionMatrix();
+            renderer.setSize(window.innerWidth, window.innerHeight);
+        });
+    </script>
+</body>
+</html>
